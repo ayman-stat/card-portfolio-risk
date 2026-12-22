@@ -149,13 +149,19 @@ RELS = [rel("Statement", "CardholderKey", "Cardholder", "CardholderKey"), rel("S
         rel("Statement", "Bucket", "Bucket", "Bucket"), rel("Roll Rate", "Month", "Month", "Date")]
 
 
-def build(local=True):
+PLACEHOLDER_DATA_FOLDER = f"C:\\path\\to\\{REPO}\\data\\"
+
+
+def build(local=False):
+    """Default: read the CSVs from GitHub and write a placeholder local folder.
+    local=True (--local): read from this checkout's data/ folder."""
     tables = TABLES + [measure_table("KPI", MEASURES, "All report measures, organised in display folders.")]
-    exprs = csv_expressions(REPO, os.path.join(ROOT, "data") + "\\", default="Local" if local else "GitHub")
+    folder = os.path.join(ROOT, "data") + "\\" if local else PLACEHOLDER_DATA_FOLDER
+    exprs = csv_expressions(REPO, folder, default="Local" if local else "GitHub")
     write_model(os.path.join(ROOT, f"{NAME}.SemanticModel"), NAME, tables, RELS, exprs,
                 desc="Card Portfolio & Risk: UCI credit-card portfolio (Taiwan 2005) and ULB card-fraud transactions (Europe 2013).")
 
 
 if __name__ == "__main__":
-    build(local="--github" not in sys.argv)
+    build(local="--local" in sys.argv)
     print("model written")

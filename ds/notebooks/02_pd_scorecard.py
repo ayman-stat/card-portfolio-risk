@@ -26,7 +26,7 @@
 
 # %%
 import os, sys, warnings
-os.environ.setdefault("OMP_NUM_THREADS", "4")      # other projects share this laptop: cap OpenMP/BLAS threads
+os.environ.setdefault("OMP_NUM_THREADS", "4")      # cap OpenMP/BLAS threads at 4
 from pathlib import Path
 ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "ds" / "dskit").exists())
 sys.path.insert(0, str(ROOT / "ds"))
@@ -375,7 +375,8 @@ pd.DataFrame(same_vol).T
 # Sex and age are not inputs. The question here is whether the outcome of the policy differs by group, and whether any
 # difference is explained by risk. "Kept" means the account scores 525 or more and keeps its line. Adverse-impact ratio
 # (AIR) = a group's kept rate divided by the highest group's kept rate; below 0.80 is the usual flag (the four-fifths
-# rule). Each group's AUC and calibration ratio show whether the score is equally accurate for that group.
+# rule, a heuristic from US employment guidance, used here as a diagnostic only). Each group's AUC and calibration
+# ratio show whether the score is equally accurate for that group.
 
 # %%
 grp = pd.DataFrame({"Sex": u["SEX"].map({1: "Male", 2: "Female"}).to_numpy()[ite], "Age band": F.band(u["AGE"], F.AGE_BANDS).to_numpy()[ite],
@@ -402,7 +403,7 @@ a1.bar(xpos, fair["kept_rate"] * 100, color=cols)
 for i, (v, air) in enumerate(zip(fair["kept_rate"], fair["AIR"])):
     a1.text(i, v * 100 + 1, f"AIR {air:.2f}", ha="center", fontsize=8.5, color=PALETTE["ink"])
 a1.set_xticks(xpos, labels, rotation=20); a1.set_ylabel("Accounts keeping their line, %"); a1.set_ylim(0, 100)
-headline(a1, "Every group clears the four-fifths rule", "Kept rate at cutoff 525 and adverse-impact ratio (AIR) vs the highest group")
+headline(a1, "No point estimate is below 0.80; under-25s are borderline", "Kept rate at cutoff 525 and adverse-impact ratio (AIR) vs the highest group")
 w = 0.38
 a2.bar(xpos - w / 2, fair["default_rate"] * 100, w, color=PALETTE["grey"], label="Observed default rate")
 a2.bar(xpos + w / 2, fair["mean_pd"] * 100, w, color=PALETTE["navy"], label="Mean predicted PD")
@@ -418,7 +419,8 @@ fig.tight_layout(); _ = savefig(fig, "02-fairness", FIG); plt.show()
 #   small part is the model. Over-55s get the opposite: PD under-states their risk (observed 28.5%, predicted 24.1%,
 #   ratio 0.84), so the score is more lenient with them than their risk warrants. Only 333 over-55s are in the hold-out,
 #   so that ratio is uncertain.
-# * **Action.** No group breaches the four-fifths rule, but 0.81 is too close to leave alone. Track AIR monthly by age band,
+# * **Action.** No point estimate breaches the four-fifths rule, but the under-25 interval (n = 802, roughly 0.76-0.87)
+#   overlaps 0.80, so a breach cannot be ruled out. Track AIR monthly by age band,
 #   and before rollout test whether the under-25 gap runs through the credit limit (young customers get lower limits; age
 #   vs limit rho 0.19 in notebook 01).
 #

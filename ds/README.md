@@ -8,7 +8,7 @@ explainability and drift.
 
 [Project overview](../README.md) · [Model card](model_card.md) · [Architecture](../docs/architecture.md) · [Metrics](reports/metrics.json)
 
-> Research and report benchmarks are distinct from a production deployment. Model recommendations require prospective validation before operational adoption.
+> Report benchmarks and research challengers are offline results on public data; none is deployed. Challenger recommendations need prospective validation before any live use.
 
 ## Lifecycle
 
@@ -17,7 +17,7 @@ explainability and drift.
 | Business and data understanding | [01 · EDA: credit and fraud](notebooks/01_eda_credit_and_fraud.ipynb) | Undocumented status codes decoded; 69% default after two months late; 24% monthly cure rate; IV ranking; protected-attribute proxy check; V3 flips sign at midnight in the fraud data |
 | Data preparation | [`features.py`](features.py) + [tests](../tests/test_features.py) | ETL features, split and parameters mirrored line by line; monotonic WoE binner, sign-constrained logistic, points table; 10 unit tests on synthetic data |
 | Modelling and evaluation: PD | [02 · PD scorecard](notebooks/02_pd_scorecard.ipynb) | Champion reproduced exactly (AUC 0.776); WoE scorecard 0.746; monotone LightGBM 0.778 (equivalent); 525 cutoff = 31% of accounts, 63% of defaults, 54% of expected loss; fairness and reason codes |
-| Modelling and evaluation: fraud | [03 · Fraud model](notebooks/03_fraud_model.ipynb) | Champion reproduced exactly (PR AUC 0.742); unweighted LightGBM 0.790; review share chosen on money (0.15%); calibration; drift test |
+| Modelling and evaluation: fraud | [03 · Fraud model](notebooks/03_fraud_model.ipynb) | Champion reproduced exactly (PR AUC 0.742); unweighted LightGBM 0.790; cost-based review share (0.15%, ex post on the test window); calibration; drift test |
 | Deployment and monitoring | [Model card](model_card.md) | Intended use, limits, fairness, monitoring triggers, retraining cadence |
 
 ## Results
@@ -42,7 +42,7 @@ accurate and guaranteed monotone, is the candidate for the next release.
 |---|---|---|---|---|
 | Rule: largest amounts first | 0.004 (0.002-0.006) | 0.562 | 0.7% | 0.8% |
 | Rule: best single component (V14, chosen on training data) | 0.582 (0.505-0.681) | 0.936 | 55.9% | 61.3% |
-| Logistic regression | 0.638 (0.550-0.723) | 0.972 | 60.3% | 66.1% |
+| Logistic regression | 0.638 (0.550-0.723) | 0.972 | 61.0%\* | 66.4%\* |
 | **HistGradientBoosting champion, fraud weighted 20x (published)** | **0.742 (0.652-0.825)** | **0.979** | **76.5%** | **83.9%** |
 | HistGradientBoosting, no class weight | 0.763 (0.691-0.828) | 0.979 | 73.5% | 80.6% |
 | LightGBM, unweighted, tuned (challenger) | 0.790 (0.716-0.854) | 0.985 | 76.5% | 83.9% |
@@ -53,7 +53,11 @@ Challenger minus champion: PR AUC +0.048 (paired bootstrap 95% CI +0.009 to +0.0
 to +0.059). The challenger is calibrated without correction (146 frauds expected, 136 observed; the weighted champion
 expects 436). Choosing the review share on money (EUR 5 per alert; loss avoided = amount + EUR 20 per fraud) puts the
 optimum at 0.15% of transactions, EUR 14,644 net over the 16.6 hours vs EUR 14,028 at the report's 0.1%; the optimum
-stays at 0.12-0.30% across every cost assumption tested.
+stays at 0.12-0.30% across every cost assumption tested. This share is chosen ex post on the test window, so the net
+values are optimistic; in live use the share would be chosen on the latest labelled validation window.
+
+\* Logistic recall and precision at 125 alerts (round(0.1% x 124,960)), as recorded in `reports/metrics.json`; the other
+rows use the ETL's 124 alerts. At 124 alerts the logistic model catches 82 frauds (60.3% / 66.1%).
 
 ## Key figures
 

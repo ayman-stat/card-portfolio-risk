@@ -27,7 +27,7 @@
 
 # %%
 import os, sys, warnings
-os.environ.setdefault("OMP_NUM_THREADS", "4")      # other projects share this laptop: cap OpenMP/BLAS threads
+os.environ.setdefault("OMP_NUM_THREADS", "4")      # cap OpenMP/BLAS threads at 4
 from pathlib import Path
 ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "ds" / "dskit").exists())
 sys.path.insert(0, str(ROOT / "ds"))
@@ -58,7 +58,8 @@ T0 = time.perf_counter()
 # ## 2. The ETL's forward-in-time split, and parity
 #
 # Train on the first ~31.4 hours (Time < 113,000 s), test on the following ~16.6 hours. No row from the test window is
-# used for training, tuning or feature choices.
+# used for training, tuning or feature choices. The exception is the review-share analysis in section 6, which is
+# read off this window ex post, so its net values are optimistic.
 
 # %%
 fr = F.load_fraud(ROOT)
@@ -281,6 +282,8 @@ sens.pivot(index="cost per alert (EUR)", columns="handling cost per fraud (EUR)"
 # * Past about 3% reviewed, analysts cost more than the fraud they find.
 # * So the report's 0.1% budget is a defensible default. The money case for a larger team is weak unless new features
 #   lift recall in the flat part of the curve.
+# * These values are read off the test window itself (ex post), so they are optimistic. In live use, choose the share on
+#   the latest labelled validation window.
 #
 # ## 7. Calibration on rare events
 #
@@ -409,8 +412,8 @@ mon.loc[[3, 12, 20, 25, 30, 33, 40, 46]]
 #   window, against 0.742 for the ETL's 31.4-hour window; with a bootstrap interval about +/- 0.08 wide, the two cannot be
 #   told apart. Dropping V3 as well gives 0.742. The fraud signal lives in components that do not shift (V14, V4, V12),
 #   and V3 carries little of it.
-# * **PSI would still raise the alarm.** V3 reads 1.3-1.5 in every hour from the first hour of day 2, and the score's PSI
-#   sits at 0.2-0.4 through the test window. A retraining trigger based on PSI alone would have retrained for nothing.
+# * **PSI would still raise the alarm.** V3 reads 0.9-1.5 in the day-2 hours shown, and the score's PSI
+#   sits at 0.17-0.42 through the test window. A retraining trigger based on PSI alone would have retrained for nothing.
 # * **Night hours swing for every input** (V14 PSI above 2 between 1 and 6 a.m. on both days) because the night-time
 #   transaction mix differs, not because the world changed. Hourly PSI against an all-day reference is mostly noise;
 #   compare like-for-like hours.
@@ -441,9 +444,9 @@ mon.loc[[3, 12, 20, 25, 30, 33, 40, 46]]
 # **Retraining cadence.** Retrain daily on a rolling window that always includes the most recent complete day. The day-1-only
 # experiment above shows what is lost by training on stale data; in production, fraud patterns change on the scale of days.
 #
-# **Proving causal value.** Score everything, but send a random 5% of above-threshold alerts to a "no review" holdout arm.
-# Comparing fraud losses between reviewed and unreviewed alerts measures the loss actually prevented, rather than
-# assuming every caught fraud would have succeeded.
+# **Measuring value.** Do not withhold review from flagged transactions. Estimate prevented loss from the confirmed
+# outcomes of reviewed alerts plus later chargebacks, and compare champion and challenger by shadow scoring the same
+# traffic.
 #
 # **Limitations**
 #

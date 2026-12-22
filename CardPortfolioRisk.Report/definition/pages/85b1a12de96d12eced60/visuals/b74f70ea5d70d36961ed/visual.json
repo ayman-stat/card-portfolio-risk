@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Reviewing 0.1% of transactions stops 76% of fraud, at 83% precision",
+                    "value": "Reviewing 0.1% of transactions catches 76% of fraud, at 84% precision",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
                       "fontSize": "30px",

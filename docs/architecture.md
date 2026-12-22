@@ -46,7 +46,7 @@ Default and fraud datasets represent distinct populations and periods. Detection
 
 Before operational use, validate on recent issuer data, assess subgroup uncertainty, calibration, reason codes and regulatory requirements with risk owners.
 
-Operational adoption is a separate decision: agree ownership, data contracts, validation windows, monitoring thresholds, alert handling, access controls and rollback with stakeholders. This repository does not assert that such a production service is deployed.
+Operational adoption is a separate decision: agree ownership, data contracts, validation windows, monitoring thresholds, alert handling, access controls and rollback with stakeholders. Nothing in this repository is deployed; the report numbers are benchmarks on public data.
 
 ## Architecture decision record: keep research and reporting distinct
 

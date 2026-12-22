@@ -3,7 +3,7 @@ expression DataSource = "GitHub" meta [IsParameterQuery=true, List={"GitHub", "L
 	annotation PBI_ResultType = Text
 
 /// Folder holding the CSVs when DataSource = "Local". Must end with a backslash.
-expression LocalDataFolder = "D:\03_Projects\pbi\powerbi-card-portfolio-risk\data\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+expression LocalDataFolder = "C:\path\to\card-portfolio-risk\data\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	annotation PBI_ResultType = Text
 
 /// Loads one CSV from the repo's data/ folder. The GitHub branch uses a static base URL + RelativePath,

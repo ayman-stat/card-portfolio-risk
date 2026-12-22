@@ -16,8 +16,7 @@
 
 Two models, one section each. Both are reproduced from `etl/build_data.py` and evaluated in
 [`notebooks/02_pd_scorecard`](notebooks/02_pd_scorecard.ipynb) and [`notebooks/03_fraud_model`](notebooks/03_fraud_model.ipynb).
-Owner: Mohamed Ayman (portfolio project). Status: demonstration models on public data, not approved for lending or
-fraud decisions.
+Owner: Mohamed Ayman (portfolio project).
 
 ---
 
@@ -36,6 +35,8 @@ due over six months; utilisation trend; average payment ratio. Sex, age, marital
 **Training and validation.** The ETL's 70/30 split stratified on default (21,000 / 9,000), random seed 42. The data is a
 single snapshot (one scoring date, one outcome month), so no out-of-time hold-out exists. Candidates are compared on
 the same five stratified folds of the training set, then once on the hold-out with bootstrap intervals and paired tests.
+The LightGBM challengers were tuned on folds of the same training set, so their cross-validation scores are slightly
+optimistic; the hold-out comparison is not affected.
 
 **Models.**
 
@@ -71,7 +72,9 @@ analyst review (16%, 31%); 525-574 maintain (67%, 12%); 575+ eligible for an inc
 | 45-54 | 1,302 | 25.0% | 69.0% | 0.96 | 0.775 | 0.91 |
 | 55+ | 333 | 28.5% | 67.0% | 0.94 | 0.786 | 0.84 |
 
-No group falls below the four-fifths rule. Under-25s are closest (0.81), mostly because their default rate is higher;
+Point estimates are all at or above 0.81, but the under-25 interval (n = 802; roughly 0.76-0.87) overlaps the 0.80
+heuristic. That heuristic is borrowed from US employment guidance and is not a credit-fairness standard. Under-25s are
+closest mostly because their default rate is higher;
 PD runs 4% high for them. PD under-states risk for the over-55s (0.84; small group). The behavioural inputs predict sex
 with AUC 0.61 and age with R² 0.04, so proxy effects are weak but not zero.
 
@@ -118,8 +121,11 @@ and model comparison use two expanding time-ordered folds inside the training wi
 |---|---|---|---|---|
 | HistGradientBoosting, fraud weighted 20x (ETL parameters) | Champion (published) | 0.742 (0.652-0.825) | 0.979 | 76.5% / 83.9% |
 | LightGBM, unweighted, tuned | Challenger | 0.790 (0.716-0.854) | 0.985 | 76.5% / 83.9% |
-| Logistic regression | Baseline | 0.638 (0.550-0.723) | 0.972 | 60.3% / 66.1% |
+| Logistic regression | Baseline | 0.638 (0.550-0.723) | 0.972 | 61.0% / 66.4%\* |
 | Best single component (V14) | Naive rule | 0.582 (0.505-0.681) | 0.936 | 55.9% / 61.3% |
+
+\* At 125 alerts (round(0.1% x 124,960)), as recorded in `reports/metrics.json`; the other rows use the ETL's 124 alerts.
+At 124 alerts the logistic model catches 82 frauds (60.3% / 66.1%).
 
 Paired bootstrap: challenger - champion PR AUC +0.048 (CI +0.009 to +0.090); recall at 0.1% +0.000 (CI -0.022 to +0.059).
 Published numbers reproduced exactly: PR AUC 0.7416, ROC AUC 0.9785, recall / precision 76.5% / 83.9% at 0.1%, 80.9% / 44.2%
@@ -133,7 +139,8 @@ forecasts or a queue ranked by p x amount, use the unweighted model or recalibra
 **Decision.** Review the top 0.1-0.2% of transactions: 7-15 alerts an hour at this volume. Under the stated assumptions
 (EUR 5 per alert; loss avoided = amount + EUR 20 per fraud caught) net value peaks at 0.15% reviewed (EUR 14,644 over
 16.6 hours vs EUR 14,028 at 0.1%), the optimum stays within 0.12-0.30% for alert costs of EUR 2-20 and handling costs of
-EUR 0-50, and value turns negative beyond 3% reviewed.
+EUR 0-50, and value turns negative beyond 3% reviewed. The share is chosen ex post on the test window, so these net
+values are optimistic; in live use, choose it on the latest labelled validation window.
 
 **Segment performance.** No customer, merchant or channel fields exist, so no group analysis is possible. Fraud is up to
 10x more frequent at night; with 136 test frauds, recall by hour cannot be estimated reliably.
@@ -143,12 +150,13 @@ four components 51%; amount and hour about 2% each. Permutation importance agree
 noisy with 136 frauds). The components have no business meaning, so SHAP serves monitoring and alert clustering, not
 reason codes.
 
-**Drift.** Component V3 flips sign at midnight (PSI 1.4 from day 1 to day 2) and the score's hourly PSI sits at 0.2-0.4
+**Drift.** Component V3 flips sign at midnight (PSI 1.4 from day 1 to day 2) and the score's hourly PSI sits at 0.17-0.42
 in the test window, yet a model trained on day 1 only scores PR AUC 0.762 (vs 0.742). The shift sits in components with
 little fraud signal.
 
 **Limitations.** Two days of 2013 data. The provider fitted the PCA on both days, a mild look-ahead that makes the test
-slightly optimistic. No card, merchant or device identifiers, so no velocity features. Labels are taken as final. Cost
+slightly optimistic. No card, merchant or device identifiers, so no velocity features. The data has 1,081 exact duplicate rows (32 frauds
+among the 1,854 rows involved); they are kept, as in the ETL, and may flatter test metrics slightly. Labels are taken as final. Cost
 assumptions are illustrative.
 
 **Monitoring and retraining.** Daily: PSI per input and for the score against the last training window, like-for-like

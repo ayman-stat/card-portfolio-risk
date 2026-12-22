@@ -28,7 +28,7 @@
 
 # %%
 import os, sys, warnings
-os.environ.setdefault("OMP_NUM_THREADS", "4")      # other projects share this laptop: cap OpenMP/BLAS threads
+os.environ.setdefault("OMP_NUM_THREADS", "4")      # cap OpenMP/BLAS threads at 4
 from pathlib import Path
 ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "ds" / "dskit").exists())
 sys.path.insert(0, str(ROOT / "ds"))

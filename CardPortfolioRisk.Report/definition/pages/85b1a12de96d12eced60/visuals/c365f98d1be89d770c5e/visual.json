@@ -87,8 +87,8 @@
                 }
               },
               "queryRef": "KPI.Sim Fraud Prevented",
-              "nativeQueryRef": "Fraud prevented",
-              "displayName": "Fraud prevented"
+              "nativeQueryRef": "Fraud value caught",
+              "displayName": "Fraud value caught"
             },
             {
               "field": {

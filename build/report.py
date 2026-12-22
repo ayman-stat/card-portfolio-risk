@@ -152,7 +152,7 @@ def build():
 
     # ------------------------------------------------------------------ 5 Fraud detection (ML)
     p = r.page("fraud", "Fraud detection", bg=S.page)
-    chrome(p, TITLE, "Reviewing 0.1% of transactions stops 76% of fraud, at 83% precision", "Trained on the first 31 hours, tested on the next 17  ·  fraud is 0.17% of transactions, so precision and recall, not accuracy, are the measures", f"5 / {NP}", SRC_F)
+    chrome(p, TITLE, "Reviewing 0.1% of transactions catches 76% of fraud, at 84% precision", "Trained on the first 31 hours, tested on the next 17  ·  fraud is 0.17% of transactions, so precision and recall, not accuracy, are the measures", f"5 / {NP}", SRC_F)
     kpi_band(p, "kpi", [(K("Fraud Transactions"), "Transactions in the test window"), (K("Frauds"), "Frauds in the test window"),
                         (K("Fraud Basis Points"), "Fraud per 10,000 transactions"), (K("Fraud ROC AUC"), "ROC AUC"), (K("Fraud PR AUC"), "PR AUC"),
                         (K("Recall at 0.1%"), "Fraud caught reviewing 0.1%")])
@@ -161,7 +161,7 @@ def build():
     buttons(p, "cost", bx + 944, by + 8, bw - 964, 76, C("Review Cost", "Review Cost"), "5D", 4, "Cost of one review, EUR")
     band_card(p, "sim", bx, by + 92 + GUT, bw, 110,
               [(K("Sim Alerts"), "Alerts"), (K("Sim Frauds Caught"), "Frauds caught"), (K("Sim Recall"), "Recall"), (K("Sim Precision"), "Precision"),
-               (K("Sim Fraud Prevented"), "Fraud prevented"), (K("Sim Review Cost"), "Review cost"), (K("Sim Net Saving"), "Net saving")])
+               (K("Sim Fraud Prevented"), "Fraud value caught"), (K("Sim Review Cost"), "Review cost"), (K("Sim Net Saving"), "Net saving")])
     cy = by + 92 + GUT + 110 + GUT
     ch = by + bh - cy
     p.add("pr", "lineChart", bx, cy, L, ch,

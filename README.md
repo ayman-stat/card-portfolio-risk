@@ -8,33 +8,23 @@
 
 | Dataset / evidence | Scale or validation | Headline result |
 | :--- | :--- | :--- |
-| 30,000 cardholders (default data) · 284,807 transactions (fraud data) | Hold-out PD test · forward-in-time fraud test | 0.790 fraud PR AUC for the challenger vs 0.742 for the champion |
+| 30,000 cardholders (default data) · 284,807 transactions (fraud data) | Hold-out PD test · forward-in-time fraud test | Reviewing the riskiest 0.1% of transactions catches 76% of fraud at 84% precision; tuned challenger PR AUC 0.790 vs 0.742 |
 
 **Recommendation:** The monotone PD challenger matches the report benchmark; the unweighted fraud challenger improves average precision without increasing recall at the 0.1% review budget.
 
-> **Evidence type: public data.** UCI Default of Credit Card Clients (30,000 Taiwanese cardholders, 2005) and the ULB/Worldline Credit Card Fraud Detection set (284,807 European transactions, Sep 2013). The two are separate populations and are never joined. Results are historical analyses or offline simulations unless explicitly identified as randomized experimental estimates. No client or employer data is used, and no deployment is claimed.
+> **Evidence type: public data.** UCI Default of Credit Card Clients (30,000 Taiwanese cardholders, 2005) and the ULB/Worldline Credit Card Fraud Detection set (284,807 European transactions, Sep 2013). The two are separate populations and are never joined. All results are offline analyses of historical data; nothing is deployed. Detection at a review threshold is not prevention, and fairness ratios are diagnostics, not a legal fairness assessment. No client or employer data is used.
 
 [![Portfolio — report preview](docs/img/01-portfolio.png)](docs/img/01-portfolio.png)
 
 **Explore:** [Key findings](#key-findings) · [Research workflow](#research-workflow) · [Research evidence](#research-evidence) · [Dashboard gallery](#dashboard-gallery) · [Reproduce the report](#reproduce-the-report) · [Engineering checks](#engineering-checks)
 
-## Decision context
-
-Prioritise credit-line reviews and fraud investigations under risk and capacity constraints.
-
-**Evidence boundary:** Default and fraud datasets represent distinct populations and periods. Detection at a review threshold is not prevention; fairness ratios are diagnostics, not legal or comprehensive fairness certification.
-
-**Release gate:** Before operational use, validate on recent issuer data, assess subgroup uncertainty, calibration, reason codes and regulatory requirements with risk owners.
-
-This is an independent public-data case study, not a deployed client system. See the [architecture and reproducibility guide](docs/architecture.md) and the [model card](ds/model_card.md).
-
 ## Key findings
 
-- 1 in 5 cardholders defaulted the following month; those already late on a recent statement defaulted at 47%.
+- 1 in 5 cardholders defaulted the following month; those late on any of the last three statements defaulted at 47%.
 - Two months late is a high-risk state: 69% default the next month; only 1 in 4 past-due accounts cures each month.
 - Behaviour score: hold-out AUC 0.78 (Gini 0.55, KS 0.42) vs 0.74 for logistic regression, with no demographic inputs.
 - Reviewing lines below a score of 525 targets 31% of accounts and catches 63% of defaults (54% of expected loss).
-- Fraud: reviewing the riskiest 0.1% of transactions identifies 76% of labelled fraudulent transactions at 83% precision, tested forward in time.
+- Fraud: reviewing the riskiest 0.1% of transactions identifies 76% of labelled fraudulent transactions at 84% precision, tested forward in time.
 
 ## Semantic model and business intelligence
 
@@ -45,7 +35,7 @@ This is an independent public-data case study, not a deployed client system. See
 ## Machine learning
 
 - PD: gradient boosting on six months of repayment status, utilisation and payment ratios; scores scaled to 600 points at 50:1 odds, 20 points to double.
-- Fraud: gradient boosting trained on the first ~31 hours, tested on the next ~17 hours; ROC AUC 0.98, PR AUC 0.74 (fraud is 0.17% of transactions).
+- Fraud: gradient boosting trained on the first ~31 hours, tested on the next ~17 hours; published champion ROC AUC 0.98, PR AUC 0.74 (tuned challenger PR AUC 0.79). Fraud is 0.17% of transactions.
 
 ## Research workflow
 
@@ -53,7 +43,7 @@ Three notebooks rebuild both models from the raw data, reproduce the published n
 
 - [01 · EDA](ds/notebooks/01_eda_credit_and_fraud.ipynb): undocumented status codes decoded, roll rates, information value, a proxy check on protected attributes, and a step change at midnight in the fraud data.
 - [02 · PD scorecard](ds/notebooks/02_pd_scorecard.ipynb): a 6-characteristic WoE points scorecard (AUC 0.746) and a monotone LightGBM challenger (0.778, level with the 0.776 champion); the 525 cutoff, fairness by sex and age band, SHAP reason codes.
-- [03 · Fraud model](ds/notebooks/03_fraud_model.ipynb): an unweighted LightGBM challenger (PR AUC 0.790 vs 0.742), a review share chosen on money (0.15%), calibration on rare events and a drift test.
+- [03 · Fraud model](ds/notebooks/03_fraud_model.ipynb): an unweighted LightGBM challenger (PR AUC 0.790 vs 0.742), a cost-based review share (0.15%, chosen ex post on the test window), calibration on rare events and a drift test.
 
 ## Research evidence
 
@@ -73,30 +63,25 @@ Three notebooks rebuild both models from the raw data, reproduce the published n
 | 6. Network economics | <img src="docs/img/06-network-economics.png" width="420"> |
 | 7. About & method | <img src="docs/img/07-about-method.png" width="420"> |
 
-## Design
-
-- Identity: **Card risk**: graphite header with a segmented page control, cobalt and coral, KPIs in a left column so charts get the full height.
-- Every page states its finding as the title, names its source in the footer and uses readable field names.
-- Value-driven colour (gradients) on bars, conditional formatting in tables, numbers right-aligned under right-aligned headers.
-- Each report in this portfolio has its own visual identity; see the other repos linked below.
+Each report page states its finding as the title and names its data source in the footer.
 
 ## Data
 
 - [UCI Default of Credit Card Clients](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients): 30,000 Taiwanese cardholders, statements Apr - Sep 2005 (Yeh & Lien, 2009). Licence: CC BY 4.0.
 - [Credit Card Fraud Detection (ULB Machine Learning Group & Worldline)](https://www.openml.org/d/1597): 284,807 European card transactions over two days in Sep 2013, 492 frauds; features are PCA components. Licence: DbCL v1.0.
 
-The derived CSVs in `data/` are built by `etl/build_data.py` and keep the source licence above.
+The derived CSVs in `data/` are built by `etl/build_data.py` and keep the source licences above. The MIT [licence](LICENSE) covers the code only (ETL, model and report generators, PBIP definitions), not the data.
 
 ## Reproduce the report
 
 1. Open `CardPortfolioRisk.pbip` in Power BI Desktop (October 2026 or later; PBIR and DAX user-defined functions).
 2. Refresh. The model reads `data/*.csv` straight from this GitHub repo (parameter `DataSource` = GitHub), so no setup or gateway is needed.
-3. To rebuild everything from source:
+3. To rebuild everything from source, first place the raw files as described in [ds/README.md](ds/README.md#reproduce), then:
 
 ```bash
 pip install pandas numpy scikit-learn scipy openpyxl xlrd pyarrow
-python etl/build_data.py      # source data -> data/*.csv (and models, where relevant)
-python build/model.py         # writes the TMDL semantic model
+python etl/build_data.py      # raw source files -> data/*.csv
+python build/model.py         # writes the TMDL semantic model (add --local to read data/ from this checkout)
 python build/report.py        # writes the PBIR report
 ```
 
