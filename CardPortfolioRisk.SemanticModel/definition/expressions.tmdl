@@ -13,7 +13,7 @@ expression fnLoadCsv =
 		let
 		    Bytes = if DataSource = "Local"
 		        then File.Contents(LocalDataFolder & file)
-		        else Web.Contents("https://raw.githubusercontent.com", [RelativePath = "ayman-stat/powerbi-card-portfolio-risk/main/data/" & file]),
+		        else Web.Contents("https://raw.githubusercontent.com", [RelativePath = "ayman-stat/card-portfolio-risk/main/data/" & file]),
 		    Csv = Csv.Document(Bytes, [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
 		    Promoted = Table.PromoteHeaders(Csv, [PromoteAllScalars = true])
 		in
